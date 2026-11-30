@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import type { ColorSettingKey, ColorSettings } from "../../project/inspectorSettings";
 import {
   isDynamicMaterialActive,
   useConverterStore,
@@ -10,7 +12,15 @@ import { StatusBanner } from "../ui/panelPrimitives";
 import { StructureMode, ColorMode, type BackingOutput } from "../../api/types";
 import { WIKI_DOCS } from "../../utils/wikiDocs";
 
-export default function AdvancedSettings() {
+export interface InspectorColorControls {
+  scope: "global" | "object";
+  values: ColorSettings;
+  overrides: Partial<ColorSettings>;
+  busy: boolean;
+  onChange: (key: ColorSettingKey, value: boolean | undefined) => void;
+}
+
+export default function AdvancedSettings({ inspector }: { inspector?: InspectorColorControls } = {}) {
   const { t } = useI18n();
   const enable_cleanup = useConverterStore((s) => s.enable_cleanup);
   const separate_backing = useConverterStore((s) => s.separate_backing);
@@ -37,26 +47,53 @@ export default function AdvancedSettings() {
   const setChromaGate = useConverterStore((s) => s.setChromaGate);
   const setQuantizeColorsUnlocked = useConverterStore((s) => s.setQuantizeColorsUnlocked);
 
+  const preciseMatching = inspector?.values.use_lut_constrained ?? use_lut_constrained;
+  const colorField = (key: ColorSettingKey, control: ReactNode) => inspector ? (
+    <div data-testid={`inspector-color-${key}`}>
+      {control}
+      <div className="studio-field-source">
+        <span>{t(inspector.scope === "global" ? "inspector_global_default" :
+          Object.hasOwn(inspector.overrides, key) ? "inspector_object_override" : "inspector_inherited")}</span>
+        {inspector.scope === "object" && Object.hasOwn(inspector.overrides, key) && (
+          <button type="button" disabled={inspector.busy} onClick={() => {
+            if (!inspector.busy) inspector.onChange(key, undefined);
+          }}>{t("inspector_restore_inheritance")}</button>
+        )}
+      </div>
+    </div>
+  ) : control;
+  const changeColor = (key: ColorSettingKey, value: boolean, legacy: (value: boolean) => void) => {
+    if (inspector) {
+      if (!inspector.busy) inspector.onChange(key, value);
+    } else legacy(value);
+  };
+
   return (
     <div className="flex flex-col gap-4">
+      {colorField("enable_cleanup", (
       <Checkbox
         label={t("adv_isolated_pixel_cleanup")}
         tooltip={t("adv_isolated_pixel_cleanup_hint")}
         wikiPath={WIKI_DOCS.isolatedPixelCleanup}
-        checked={enable_cleanup}
-        onChange={setEnableCleanup}
+        checked={inspector?.values.enable_cleanup ?? enable_cleanup}
+        disabled={inspector?.busy}
+        onChange={value => changeColor("enable_cleanup", value, setEnableCleanup)}
       />
+      ))}
+      {inspector?.scope !== "object" && <>
       <Checkbox
         label={t("adv_separate_backing")}
         tooltip={t("adv_separate_backing_hint")}
         wikiPath={WIKI_DOCS.separateBacking}
         checked={separate_backing}
+        disabled={inspector?.busy}
         onChange={setSeparateBacking}
       />
       {separate_backing && (canSeparateProjects ? <>
         <Dropdown
           label={t("adv_backing_output")}
           value={backingOutput}
+          disabled={inspector?.busy}
           options={[
             { value: "same_project", label: t("adv_backing_output_same") },
             { value: "separate_project", label: t("adv_backing_output_separate") },
@@ -65,22 +102,30 @@ export default function AdvancedSettings() {
         />
         {backingOutput === "separate_project" && <StatusBanner>{t("adv_backing_output_hint")}</StatusBanner>}
       </> : <StatusBanner action={backingOutput === "separate_project" ?
-        <button type="button" className="underline" onClick={() => setBackingOutput("same_project")}>{t("adv_backing_output_same")}</button>
+        <button type="button" disabled={inspector?.busy} className="underline" onClick={() => setBackingOutput("same_project")}>{t("adv_backing_output_same")}</button>
         : undefined}>{t("adv_backing_output_unavailable")}</StatusBanner>)}
+      </>}
+      {colorField("use_lut_constrained", (
       <Checkbox
         label={t("adv_precise_color_matching")}
         tooltip={t("adv_precise_color_matching_hint")}
         wikiPath={WIKI_DOCS.preciseColorMatching}
-        checked={use_lut_constrained}
-        onChange={setUseLutConstrained}
+        checked={inspector?.values.use_lut_constrained ?? use_lut_constrained}
+        disabled={inspector?.busy}
+        onChange={value => changeColor("use_lut_constrained", value, setUseLutConstrained)}
       />
+      ))}
+      {colorField("auto_dynamic_range", (
       <Checkbox
         label={t("adv_auto_dynamic_range")}
         tooltip={t("adv_auto_dynamic_range_hint")}
         wikiPath={WIKI_DOCS.autoDynamicRange}
-        checked={auto_dynamic_range}
-        onChange={setAutoDynamicRange}
+        checked={inspector?.values.auto_dynamic_range ?? auto_dynamic_range}
+        disabled={inspector?.busy}
+        onChange={value => changeColor("auto_dynamic_range", value, setAutoDynamicRange)}
       />
+      ))}
+      {inspector?.scope !== "global" && <>
       <Checkbox
         label={t("adv_high_precision_3d_preview")}
         tooltip={t("adv_high_precision_3d_preview_hint")}
@@ -92,15 +137,15 @@ export default function AdvancedSettings() {
         label={t("adv_hue_protection")}
         wikiPath={WIKI_DOCS.hueProtection}
         tooltip={t("adv_hue_protection_hint")}
-        disabled={use_lut_constrained || dynamicMaterialLayerCountActive}
+        disabled={preciseMatching || dynamicMaterialLayerCountActive}
         checked={
           hue_enable &&
-          !use_lut_constrained &&
+          !preciseMatching &&
           !dynamicMaterialLayerCountActive
         }
         onChange={setHueEnable}
       />
-      {(dynamicMaterialLayerCountActive || use_lut_constrained) && (
+      {(dynamicMaterialLayerCountActive || preciseMatching) && (
         <p role="status" className="text-xs leading-5 text-slate-500 dark:text-slate-400">
           {t(
             dynamicMaterialLayerCountActive
@@ -109,7 +154,7 @@ export default function AdvancedSettings() {
           )}
         </p>
       )}
-      {hue_enable && !use_lut_constrained && !dynamicMaterialLayerCountActive && (
+      {hue_enable && !preciseMatching && !dynamicMaterialLayerCountActive && (
         <Slider label={t("adv_chroma_gate")} tooltip={t("adv_chroma_gate_hint")} wikiPath={WIKI_DOCS.darkChromaGate} value={chroma_gate} min={0} max={50} step={1} onChange={setChromaGate} />
       )}
       <Checkbox
@@ -119,6 +164,7 @@ export default function AdvancedSettings() {
         checked={quantize_colors_unlocked}
         onChange={setQuantizeColorsUnlocked}
       />
+      </>}
     </div>
   );
 }

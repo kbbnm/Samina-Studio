@@ -1,5 +1,6 @@
 import type { ObjectDocument, PlatePlan, ProjectCommand, ProjectDocument } from "./types";
 import { validateModelTextureDocument } from "../modelTexture/document";
+import { validateColorSettings } from "./inspectorSettings";
 
 function positive(value: number, field: string): void {
   if (!Number.isFinite(value) || value <= 0) throw new Error(`Invalid ${field}`);
@@ -23,6 +24,14 @@ function jsonValue(value: unknown, depth = 0): boolean {
 }
 
 export function validatePlate(plate: PlatePlan): void {
+  validateColorSettings(plate.colorDefaults);
+  if (plate.viewSettings !== undefined) {
+    const view = plate.viewSettings;
+    if (!view || typeof view.color !== "string" || !/^#[0-9a-f]{6}$/i.test(view.color) ||
+        !Number.isFinite(view.opacity) || view.opacity < 0 || view.opacity > 1) {
+      throw new Error("Invalid plate view settings");
+    }
+  }
   positive(plate.widthMm, "plate width");
   positive(plate.heightMm, "plate height");
   unique(plate.materialSlots.map(slot => slot.id), "material slot");
@@ -77,6 +86,7 @@ export function validateDocument(document: ProjectDocument): void {
   }
   const sourceIds = new Set(document.sources.map(source => source.id));
   for (const object of document.objects) {
+    validateColorSettings(object.converterSettings?.colorOverrides);
     if (typeof object.name !== "string" || !["plate", "pending"].includes(object.placement) ||
         typeof object.transform.lockAspectRatio !== "boolean" || typeof object.outline.enabled !== "boolean" ||
         (object.editorCheckpointAssetId !== null && typeof object.editorCheckpointAssetId !== "string") ||

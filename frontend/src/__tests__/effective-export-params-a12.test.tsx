@@ -462,6 +462,18 @@ describe("P10 / A12 Separated Export Presets, Effective Export Params & Pre-Expo
     );
   });
 
+  it("offers global settings without selection and hides object controls until selected", () => {
+    render(<I18nProvider><ObjectInspector onObjectContainer={() => {}} /></I18nProvider>);
+    expect(screen.getByRole("button", { name: "全局设置" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("inspector-tab-color"));
+    expect(screen.getByTestId("inspector-color-enable_cleanup")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "对象设置" }));
+    expect(screen.getByTestId("studio-inspector-empty-state")).toHaveTextContent("请选择一个对象");
+    expect(screen.queryByTestId("inspector-color-enable_cleanup")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "全局设置" }));
+    expect(screen.getByTestId("inspector-color-enable_cleanup")).toBeInTheDocument();
+  });
+
   it("saves/applies separated Device, Filament, and Combo presets and integrates cleanly into ObjectInspector Preview tab", () => {
     render(
       <I18nProvider>
@@ -472,19 +484,32 @@ describe("P10 / A12 Separated Export Presets, Effective Export Params & Pre-Expo
     // Always-visible Preview button is rendered in the footer even on the initial tab
     expect(screen.getByRole("button", { name: "预览" })).toBeInTheDocument();
 
-    // Advanced tab ("高级设置") holds all 7 feature cards & Coating global badge
+    // Shared coating remains global; object feature cards appear only with an object selected.
     const advancedTab = screen.getByTestId("inspector-tab-advanced");
     expect(advancedTab).toHaveTextContent("高级设置");
     fireEvent.click(advancedTab);
-    for (const cardId of ["outline", "coating", "loop", "magnet", "puzzle", "relief", "cloisonne"]) {
-      expect(screen.getByTestId(`studio-feature-card-${cardId}`)).toBeInTheDocument();
-    }
+    expect(screen.getByTestId("studio-feature-card-coating")).toBeInTheDocument();
+    expect(screen.queryByTestId("studio-feature-card-outline")).toBeNull();
     expect(screen.getByTestId("studio-feature-coating-global-badge")).toHaveTextContent("全盘全局");
     expect(screen.getByTestId("coating-global-plate-badge")).toHaveTextContent("全盘全局");
 
     // Color tab ("颜色") holds the 2D Color / Magic Wand button
     fireEvent.click(screen.getByTestId("inspector-tab-color"));
-    expect(screen.getByTestId("inspector-open-color-2d-btn")).toBeDisabled();
+    expect(screen.queryByTestId("inspector-open-color-2d-btn")).toBeNull();
+    const workspace = getProjectWorkspace();
+    act(() => {
+      const state = workspace.project.getState();
+      state.replace({ ...state.document, objects: [makePlacedObject("inspector-object", 100, 100)] });
+      workspace.project.setState({ selectedObjectId: "inspector-object" });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "对象设置" }));
+    expect(screen.getByTestId("inspector-open-color-2d-btn")).toBeEnabled();
+    fireEvent.click(advancedTab);
+    for (const cardId of ["outline", "loop", "magnet", "puzzle", "relief", "cloisonne"]) {
+      expect(screen.getByTestId(`studio-feature-card-${cardId}`)).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId("studio-feature-card-coating")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "全局设置" }));
 
     // P15: Presets, Effective Params, Checklist, and bottom Stack live inside the Config tab (inspector-tab-stack)
     const configTab = screen.getByTestId("inspector-tab-stack");

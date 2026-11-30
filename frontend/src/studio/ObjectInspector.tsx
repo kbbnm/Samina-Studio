@@ -17,6 +17,9 @@ import PuzzleSettings from "../components/sections/PuzzleSettings";
 import ReliefSettings from "../components/sections/ReliefSettings";
 import Button from "../components/ui/Button";
 import ObjectTransformPanel from "./ObjectTransformPanel";
+import { resolveColorSettings, getColorOverrides } from "../project/inspectorSettings";
+import PlateViewSettings from "./PlateViewSettings";
+import PlateZPlanSection from "./PlateZPlanSection";
 import ObjectStackTab from "./ObjectStackTab";
 import ExportPresetsPanel from "./ExportPresetsPanel";
 import EffectiveParamsTable from "./EffectiveParamsTable";
@@ -39,14 +42,18 @@ interface FeatureCardDescriptor {
   render: () => ReactNode;
 }
 
-export default function ObjectInspector({ onObjectContainer }: { onObjectContainer: (element: HTMLDivElement | null) => void }) {
+export default function ObjectInspector({ onObjectContainer, onPlateContainer }: {
+  onObjectContainer: (element: HTMLDivElement | null) => void;
+  onPlateContainer?: (element: HTMLDivElement | null) => void;
+}) {
   const { t } = useI18n();
   const workspace = getProjectWorkspace();
   const projectId = useStore(workspace.project, state => state.document.id);
   const projectEpoch = useStore(workspace.project, state => state.projectEpoch);
   const selectedObjectId = useStore(workspace.project, state => state.selectedObjectId);
+  const plate = useStore(workspace.project, state => state.document.plate);
+  const [scope, setScope] = useState<"global" | "object">("global");
   const current = useStore(workspace.project, state => state.document.objects.find(object => object.id === state.selectedObjectId));
-  const objectCount = useStore(workspace.project, state => state.document.objects.length);
   const busy = useStore(workspace.ui, state => state.busy);
   const imageFile = useConverterStore(state => state.imageFile);
   const previewImageUrl = useConverterStore(state => state.previewImageUrl);
@@ -88,7 +95,9 @@ export default function ObjectInspector({ onObjectContainer }: { onObjectContain
     tabButtons.current[next]?.focus();
   };
 
-  const hasActiveObject = Boolean(current || imageFile);
+  const hasActiveObject = Boolean(current);
+  const showObject = scope === "object" && hasActiveObject;
+  const showScope = scope === "global" || hasActiveObject;
 
   const featureCards: FeatureCardDescriptor[] = [
     { id: "outline", titleKey: "widget.outlineSettings", enabled: enableOutline, render: () => <OutlineSettings /> },
@@ -102,7 +111,10 @@ export default function ObjectInspector({ onObjectContainer }: { onObjectContain
 
   return (
     <aside className="studio-inspector" aria-label={t("project_objects")}>
-      <div className="studio-inspector-heading"><strong title={current?.name ?? imageFile?.name}>{current?.name ?? imageFile?.name ?? t("project_objects")}</strong></div>
+      <div className="studio-inspector-heading"><strong title={current?.name ?? imageFile?.name}>{scope === "global" ? t("project_objects") : current?.name ?? t("inspector_object")}</strong></div>
+      <div className="studio-inspector-scope" role="group" aria-label={t("inspector_scope")}>
+        {(["global", "object"] as const).map(value => <button key={value} type="button" aria-pressed={scope === value} onClick={() => setScope(value)}>{t(`inspector_${value}`)}</button>)}
+      </div>
       <div className="studio-inspector-tabs" role="tablist" aria-label={t("project_objects")}>
         {INSPECTOR_TABS.map((item, index) => (
           <button
@@ -130,21 +142,20 @@ export default function ObjectInspector({ onObjectContainer }: { onObjectContain
         ))}
       </div>
       <div className="studio-inspector-content">
-        <div role="tabpanel" id={`${id}-object-panel`} aria-labelledby={`${id}-object-tab`} hidden={tab !== "object"} tabIndex={0} className="studio-tab-panel">
-          {!hasActiveObject && (
-            <div data-testid="studio-inspector-empty-state" className="studio-inspector-empty">
-              {t("layout_empty")}
-            </div>
-          )}
-          <ObjectTransformPanel />
-          <div ref={onObjectContainer} className="studio-settings-slot" />
+        {!showScope && <div data-testid="studio-inspector-empty-state" className="studio-inspector-empty">{t("inspector_select_object")}</div>}
+        <div role="tabpanel" id={`${id}-object-panel`} aria-labelledby={`${id}-object-tab`} hidden={!showScope || tab !== "object"} tabIndex={0} className="studio-tab-panel">
+          {scope === "global" && <>
+            <div ref={onPlateContainer} className="studio-settings-slot" />
+            <PlateViewSettings />
+          </>}
+          {showObject && <>
+            <ObjectTransformPanel />
+            <div ref={onObjectContainer} className="studio-settings-slot" />
+          </>}
         </div>
-        <div role="tabpanel" id={`${id}-outline-panel`} aria-labelledby={`${id}-outline-tab`} hidden={tab !== "outline"} tabIndex={0} className="studio-tab-panel">
-          {!hasActiveObject && (
-            <div className="studio-inspector-empty">{t("layout_empty")}</div>
-          )}
+        <div role="tabpanel" id={`${id}-outline-panel`} aria-labelledby={`${id}-outline-tab`} hidden={!showScope || tab !== "outline"} tabIndex={0} className="studio-tab-panel">
           <div className="studio-feature-list" data-testid="studio-advanced-feature-list">
-            {featureCards.map((feature) => (
+            {(showScope ? featureCards : []).filter(feature => scope === "global" ? feature.globalPlateBadge : !feature.globalPlateBadge).map((feature) => (
               <details
                 key={feature.id}
                 data-testid={`studio-feature-card-${feature.id}`}
@@ -189,11 +200,8 @@ export default function ObjectInspector({ onObjectContainer }: { onObjectContain
             ))}
           </div>
         </div>
-        <div role="tabpanel" id={`${id}-advanced-panel`} aria-labelledby={`${id}-advanced-tab`} hidden={tab !== "advanced"} tabIndex={0} className="studio-tab-panel">
-          {!hasActiveObject && (
-            <div className="studio-inspector-empty">{t("layout_empty")}</div>
-          )}
-          <div className="mb-3">
+        <div role="tabpanel" id={`${id}-advanced-panel`} aria-labelledby={`${id}-advanced-tab`} hidden={!showScope || tab !== "advanced"} tabIndex={0} className="studio-tab-panel">
+          {showObject && <div className="mb-3">
             <Button
               variant="tonal"
               size="sm"
@@ -204,11 +212,20 @@ export default function ObjectInspector({ onObjectContainer }: { onObjectContain
               onClick={() => openImageEditorView("color2d")}
               className="w-full"
             />
-          </div>
-          <AdvancedSettings />
+          </div>}
+          {showScope && <AdvancedSettings inspector={{
+            scope,
+            values: resolveColorSettings(plate, scope === "object" ? current : undefined),
+            overrides: scope === "object" ? getColorOverrides(current) : {},
+            busy,
+            onChange: (key, value) => {
+              if (!busy) workspace.setInspectorColorSetting(scope === "global" ? null : selectedObjectId, key, value);
+            },
+          }} />}
         </div>
-        <div role="tabpanel" id={`${id}-stack-panel`} aria-labelledby={`${id}-stack-tab`} hidden={tab !== "stack"} tabIndex={0} className="studio-tab-panel">
+        <div role="tabpanel" id={`${id}-stack-panel`} aria-labelledby={`${id}-stack-tab`} hidden={!showScope || tab !== "stack"} tabIndex={0} className="studio-tab-panel">
           <div className="flex flex-col gap-2">
+            {scope === "global" && <>
             <details
               open
               data-testid="inspector-presets-details"
@@ -244,12 +261,13 @@ export default function ObjectInspector({ onObjectContainer }: { onObjectContain
                 <PreExportChecklist onAlertStateChange={setChecklistAutoOpen} />
               </div>
             </details>
+            </>}
             <div data-testid="inspector-stack-bottom-section" className="mt-1">
-              <ObjectStackTab key={`${projectId}:${projectEpoch}:${selectedObjectId ?? "none"}`} />
+              {scope === "global" ? <PlateZPlanSection /> : showObject && <ObjectStackTab showPlateSettings={false} key={`${projectId}:${projectEpoch}:${selectedObjectId ?? "none"}`} />}
             </div>
           </div>
         </div>
-        <div role="tabpanel" id={`${id}-preview-panel`} aria-labelledby={`${id}-preview-tab`} hidden={tab !== "preview"} tabIndex={0} className="studio-tab-panel">
+        <div role="tabpanel" id={`${id}-preview-panel`} aria-labelledby={`${id}-preview-tab`} hidden={!showScope || tab !== "preview"} tabIndex={0} className="studio-tab-panel">
           {activeObjectOwnedPreviewUrl && (
             <button
               type="button"
@@ -277,7 +295,7 @@ export default function ObjectInspector({ onObjectContainer }: { onObjectContain
       <div className="studio-inspector-footer">
         <div className="studio-footer-secondary-row">
           <div ref={setPreviewContainer} className="studio-preview-action-slot" />
-          <Button label={t("project_save")} disabled={busy || (!imageFile && objectCount === 0)} onClick={() => void workspace.save()} />
+          <Button label={t("project_save")} disabled={busy} onClick={() => void workspace.save()} />
         </div>
         <div ref={setOutputContainer} className="studio-output-actions" />
       </div>

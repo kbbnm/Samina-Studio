@@ -100,6 +100,8 @@
 | Codex / Topaz | 耗材管理配方查询双视图与色域穷举、耗材录入双视图与批量虚拟档案 | 独立分支 `Samm-Fang/feat/material-gamut-and-virtual-filaments`（基线 `489316a6`）。`api/{routers/single_stage,schemas/single_stage,schemas/responses}.py`、`core/material_cache_visualization.py`、`core/single_stage/{material_library,material_runs}.py`、`frontend/src/{App.tsx,api/{extractor,types}.ts,i18n/translations.ts,components/{MaterialToolsViews,MaterialGamutPanel,VirtualMaterialEntryPanel,MaterialRecipeQueryPanel,MaterialLibraryPanel,ui/MaterialPickerDialog}.tsx}`、对应测试与本文档、实施记录 | 独立分支交付，文件占用已释放。共享工作区及其未提交改动独立保留。 |
 | Codex / Topaz | 汇总 Gemini 各轮提交、2D 选色工作树快照与耗材功能，规划右栏双视图 | `SammFang/Samina-Studio`，基于 `941f97e2`。快照涉及 `frontend/src/components/colorQuickReplace/{ColorQuickReplacePanel,SimilarRecipeList,TargetColorPanel}.tsx`、`frontend/src/components/sections/{LutColorGrid,MaterialColorPicker}.tsx`、`frontend/src/studio/ImageEditorColor2DView.tsx`；规划和证据见 `plan.md` 与实施记录 | 原共享工作区完整保留，P16 待实施。 |
 
+| kbbnm Fork / Codex | P16 全局与对象设置 | `kbbnm/feat/inspector-scopes`，基线 `6595ac3`。改动覆盖项目参数、历史、快照、右栏和 3D 视图，测试覆盖 A12/A15/A17/A22。 | 已完成软件验收，证据见实施记录 |
+
 本轮仅更新协作文档，`git diff --check` 无错误；三份在建源码的更新前后 SHA-256 一致，未纳入文档提交。根 `AGENTS.md` 写入后恢复原只读属性。未重新运行业务测试，也未把此前测试记录当作本轮新增验证。根目录两份入口文档不在子仓库 Git 范围内；本轮仓库提交范围为 `AGENTS.md` 与 `plan.md`，包含保留并审查的既有阶段进度补充。
 
 2026-11-17 接入时的候选工作（历史记录）：
@@ -1119,13 +1121,13 @@ SVG 小细节测试不能为性能让步被删除。若成本高，优化缓存/
 
 退出门槛：A21 全链路（UI 控件 → 单一有效参数解析器 → 3MF `project_settings` 读回 → Bambu Studio 实切核对）与既有 A12/A15 回归全部通过。
 
-### P16：项目对象右栏的全局与对象设置（待实施）
+### P16：项目对象右栏的全局与对象设置（软件验收完成）
 
 前置依赖为 P09 的预览与共享层计划、P10 的有效参数解析和 P15 的右栏「配置」结构。具体范围和实施顺序见第 28 章。
 
-- [ ] 梳理现有字段，定义全局专属、可继承并允许对象覆盖、对象独有三个作用域。
-- [ ] 接通有效参数解析、右栏双视图、保存与撤销，并验证各对象的下游请求。
-- [ ] 完成 A22 和已有 A12、A15、A17 回归。
+- [x] 梳理现有字段，定义全局专属、可继承并允许对象覆盖、对象独有三个作用域。
+- [x] 接通有效参数解析、右栏双视图、保存与撤销，并验证各对象的下游请求。
+- [x] 完成 A22 和已有 A12、A15、A17 回归。
 
 ## 20. 每次任务交接格式
 
@@ -1437,7 +1439,7 @@ Samm 已认可的前端范例位于 `C:/Users/Samm Fang/.codex/visualizations/20
 
 ## 28. 项目对象右栏的全局与对象设置（2026-12-01）
 
-状态为待实施，对应 R22、P16 和 A22。采用切片器常见的双视图切换，沿用 Samina 现有右栏、页签和视觉规范。
+状态为软件验收完成，对应 R22、P16 和 A22。采用切片器常见的双视图切换，沿用 Samina 现有右栏、页签和视觉规范。结果见[实施记录](docs/samina-refactor-progress.md)。
 
 ### 28.1 两个视图
 
@@ -1457,3 +1459,12 @@ Samm 已认可的前端范例位于 `C:/Users/Samm Fang/.codex/visualizations/20
 1. 从右栏现有字段出发登记其作用域、下游入口和对预览或生成的影响，先接通统一有效参数解析及旧项目读入。
 2. 在右栏接入两种视图及字段来源提示，保证切换、无选中对象、独立编辑和恢复继承的行为一致。
 3. 按 A22 使用两个在盘对象和一个待排对象验收，分别核对 UI、实际请求、保存重开和 3MF。用旧项目对照升级前后的有效参数。
+
+### 28.4 字段作用域与下游
+
+| 作用域 | 字段 | 生效位置 |
+| --- | --- | --- |
+| 仅全局，显示 | 视图颜色、视图透明度 | 3D 工作台模型的显示材质 |
+| 仅全局，整盘 | 设备和工艺预设、配方来源与耗材槽、物理 Z 边界、背板厚度／填充／输出、结构模式、透明镀层 | 单一整盘 Z 计划、预览、预检与 3MF |
+| 全局默认，可显式覆盖 | 孤立像素清理、精确配色、自动动态范围 | 每个对象的配色预览与生成请求。旧项目沿用已保存的对象值，历史缺省值按旧版行为解析 |
+| 对象独有 | 来源图像、几何位姿与尺寸、建模模式、色彩分配与色数、色相保护、局部编辑、外轮廓、挂件环、磁铁槽、拼图、浮雕、掐丝、大画幅分块 | 当前对象的编辑、配色与生成，以及整盘预检 |

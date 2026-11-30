@@ -199,3 +199,11 @@
     animation: none !important;
   }
 }
+
+.studio-inspector-scope { display: flex; gap: 3px; margin: 0 10px 8px; padding: 3px; border-radius: 12px; background: var(--md-surface-container); }
+.studio-inspector-scope button { flex: 1; padding: 7px 9px; border-radius: 9px; color: var(--studio-muted); font-size: 12px; font-weight: 600; transition: background 150ms ease, color 150ms ease; }
+.studio-inspector-scope button[aria-pressed="true"] { background: var(--studio-surface); color: var(--studio-text); box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
+.studio-inspector-scope button:focus-visible, .studio-field-source button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.studio-field-source { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 4px; color: var(--studio-muted); font-size: 11px; }
+.studio-field-source button { color: var(--md-primary); padding: 3px; border-radius: 4px; }
+.studio-field-source button:disabled { opacity: .5; }

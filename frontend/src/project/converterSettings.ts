@@ -4,6 +4,7 @@ import { scopedNativeFilamentProfiles } from "../stores/converter/nativeMaterial
 import type { SettingsState } from "../stores/settingsStore";
 import type { WorkshopRecipeSource } from "../workshop/types";
 import type { ObjectDocument, PlatePlan } from "./types";
+import { resolveColorSettings, type ColorSettings, type ColorSettingKey } from "./inspectorSettings";
 
 type SharedGeometryKeys = "spacer_thick" | "backing_infill_density_percent" | "structure_mode" | "separate_backing" | "backing_output";
 type ObjectSourceKeys = "model_enable" | "model_only" | "model_threshold" | "model_margin";
@@ -19,7 +20,9 @@ export interface PlateConverterSettings {
 }
 
 export interface ObjectConverterSettings {
-  base: Omit<ConverterRecipe["base"], "lut" | "color_mode" | "target_width_mm" | "target_height_mm">;
+  base: Omit<ConverterRecipe["base"], "lut" | "color_mode" | "target_width_mm" | "target_height_mm" | ColorSettingKey>
+    & Partial<ColorSettings>;
+  colorOverrides?: Partial<ColorSettings>;
   geometry: Omit<ConverterRecipe["geometry"], SharedGeometryKeys>;
   source?: Pick<ConverterRecipeSource, ObjectSourceKeys>;
   features: Omit<ConverterRecipe, "base" | "geometry" | "source" | "device" | "outline" | "coating"> & {
@@ -86,7 +89,7 @@ export function joinConverterSettings(object: ObjectDocument, plate: PlatePlan):
   return structuredClone({
     ...localFeatures,
     coating: resolvedCoating,
-    base: { ...local.base, ...shared.base,
+    base: { ...local.base, ...shared.base, ...resolveColorSettings(plate, object),
       target_width_mm: object.transform.widthMm, target_height_mm: object.transform.heightMm },
     geometry: { ...local.geometry, ...shared.geometry },
     outline: { enable_outline: object.outline.enabled, outline_width: object.outline.widthMm },

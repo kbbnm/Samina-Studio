@@ -14,7 +14,7 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from scripts.workbench_e2e.audit_plate import resolve_bambu_exe
 
@@ -503,7 +503,30 @@ def select_project_object(page: Any, filename: str) -> None:
     page.wait_for_timeout(200)
 
 
+def select_inspector_scope(page: Any, scope: Literal["global", "object"]) -> None:
+    """Select the P16 inspector scope; older single-scope baselines need no switch."""
+    switch = page.locator(".studio-inspector-scope")
+    if switch.count() == 0:
+        return
+    labels = ("全局设置", "Global settings") if scope == "global" else ("对象设置", "Object settings")
+    for label in labels:
+        button = switch.get_by_role("button", name=label, exact=True)
+        if button.count() > 0:
+            if button.get_attribute("aria-pressed") != "true":
+                button.click()
+            return
+    raise AssertionError(f"Inspector scope switch is missing its {scope} button")
+
+
+def _open_transform_panel(page: Any) -> None:
+    select_inspector_scope(page, "object")
+    core_tab = page.get_by_test_id("inspector-tab-object")
+    if core_tab.count() > 0 and core_tab.first.get_attribute("aria-selected") != "true":
+        core_tab.first.click()
+
+
 def unlock_aspect_ratio(page: Any) -> None:
+    _open_transform_panel(page)
     panel = page.get_by_label("位置与尺寸")
     lock_box = panel.get_by_label("锁定宽高比")
     if lock_box.is_checked():
@@ -512,6 +535,7 @@ def unlock_aspect_ratio(page: Any) -> None:
 
 
 def set_transform_field(page: Any, label_substr: str, value: str) -> None:
+    _open_transform_panel(page)
     panel = page.get_by_label("位置与尺寸")
     inp = panel.locator("label", has_text=label_substr).locator("input")
     inp.click()
@@ -522,6 +546,7 @@ def set_transform_field(page: Any, label_substr: str, value: str) -> None:
 
 
 def read_transform_fields(page: Any) -> dict[str, Any]:
+    _open_transform_panel(page)
     panel = page.get_by_label("位置与尺寸")
     return {
         "x": panel.locator("label", has_text="X (mm)").locator("input").input_value(),
@@ -535,6 +560,7 @@ def read_transform_fields(page: Any) -> dict[str, Any]:
 
 def read_stack_tab_rows(page: Any) -> dict[str, Any]:
     """Read active selection swatch, source badge, and physical B2T stack rows from ObjectStackTab."""
+    select_inspector_scope(page, "object")
     stack_tab = page.get_by_test_id("inspector-tab-stack")
     if stack_tab.count() > 0:
         stack_tab.first.click()
@@ -607,6 +633,7 @@ def apply_local_recolor(
         preview_btn.click()
         page.wait_for_timeout(600)
 
+    select_inspector_scope(page, "object")
     color_tab = page.get_by_test_id("inspector-tab-color")
     if color_tab.count() > 0 and color_tab.first.is_visible():
         color_tab.first.click()

@@ -210,7 +210,9 @@ export function createProjectStore(
   return createStore<ProjectState>((set, get) => {
     function reconcile(document: ProjectDocument, reset = false) {
       const current = get();
-      const plateChanged = reset || JSON.stringify(document.plate) !== JSON.stringify(current.document.plate);
+      const { viewSettings: _display, ...plate } = document.plate;
+      const { viewSettings: _previousDisplay, ...previousPlate } = current.document.plate;
+      const plateChanged = reset || JSON.stringify(plate) !== JSON.stringify(previousPlate);
       const oldObjects = new Map(current.document.objects.map(object => [object.id, object]));
       const generations: Record<string, number> = Object.create(null);
       const derived: Record<string, DerivedResult> = Object.create(null);

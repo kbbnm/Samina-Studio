@@ -139,6 +139,7 @@ def run_sample(
         summary["configured_transform"] = ec.read_transform_fields(page)
         summary["steps"].append("configured_transform")
 
+        ec.select_inspector_scope(page, "global")
         page.get_by_test_id("inspector-tab-stack").click()
         page.wait_for_timeout(200)
         z_status_auto = page.get_by_test_id("plate-z-plan-status").inner_text()

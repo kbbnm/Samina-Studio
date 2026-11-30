@@ -17,6 +17,7 @@ import { useSettingsStore, type NozzleSize } from "../stores/settingsStore";
 import { colorRemapToReplacementRegions } from "../utils/colorUtils";
 import { normalizeResourceUrl } from "../utils/resourceUrl";
 import { joinConverterSettings } from "./converterSettings";
+import { resolveColorSettings } from "./inspectorSettings";
 import type { ProjectAssets } from "./importFiles";
 import { readEditorCheckpointTargetWidthMm } from "./plateExport";
 import type { ObjectDocument, ObjectTransform, PlatePlan, ProjectDocument } from "./types";
@@ -81,6 +82,7 @@ export function computeObjectPreviewSignature(
     plateBase: plate.converterSettings?.base ?? null,
     plateGeometry: plate.converterSettings?.geometry ?? null,
     plateCoating: plate.converterSettings?.coating ?? null,
+    effectiveColorSettings: resolveColorSettings(plate, object),
     materialSlots: plate.materialSlots.map((slot) => ({
       id: slot.id,
       directoryName: slot.directoryName ?? null,

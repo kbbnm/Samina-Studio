@@ -21,6 +21,8 @@ import InteractiveModelViewer, {
   resolvePreviewColorLayerHeightMm,
 } from "./InteractiveModelViewer";
 import PlatePreviewModels from "./PlatePreviewModels";
+import PlateViewAppearance from "./PlateViewAppearance";
+import { DEFAULT_PLATE_VIEW_SETTINGS, resolvePlateViewSettings } from "../project/plateViewSettings";
 import BedPlatform from "./BedPlatform";
 import SceneErrorBoundary from "./SceneErrorBoundary";
 import Button from "./ui/Button";
@@ -1735,6 +1737,7 @@ function Scene3D({ modelUrl, deferInitialization = false, suspended = false }: S
           gridVisible={showModelSurfaceSelector ? modelSurfaceBedGridVisible : true}
           onReadyChange={setBedReady}
         />
+        <PlateViewAppearance view={showModelSurfaceSelector ? DEFAULT_PLATE_VIEW_SETTINGS : resolvePlateViewSettings(projectPlate)}>
         {showModelSurfaceSelector && modelSurfacePreviewUrl && modelSurfaceFile ? (
           <ModelSurfaceSelector3D
             file={modelSurfaceFile}
@@ -1896,6 +1899,7 @@ function Scene3D({ modelUrl, deferInitialization = false, suspended = false }: S
           />
         )}
 
+        </PlateViewAppearance>
         {/* 3D-Anchored Loading & Witty Messages (Req 1.4) */}
         {isLoading && !showPlatePreview && (
           <Html center position={[0, 0, 80]} zIndexRange={[100, 0]}>

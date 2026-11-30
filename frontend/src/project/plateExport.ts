@@ -501,6 +501,7 @@ export function serializePlateSignature(snapshotOrDoc: {
   plate: PlateEditorSnapshot["document"]["plate"];
   objects: ObjectDocument[];
 }): string {
+  const { viewSettings: _display, ...plate } = snapshotOrDoc.plate;
   const placed = snapshotOrDoc.objects
     .filter((object) => object.placement === "plate")
     .map((object) => ({
@@ -514,7 +515,7 @@ export function serializePlateSignature(snapshotOrDoc: {
       editorCheckpointAssetId: object.editorCheckpointAssetId,
     }));
   return JSON.stringify({
-    plate: snapshotOrDoc.plate,
+    plate,
     placed,
   });
 }

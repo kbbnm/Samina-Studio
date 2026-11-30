@@ -59,6 +59,8 @@ import {
   splitConverterSettings,
   syncPlatePresetSettings,
 } from "./converterSettings";
+import { captureObjectColorSettings, getColorOverrides, resolveColorSettings, withColorOverrides, type ColorSettingKey } from "./inspectorSettings";
+import { resolvePlateViewSettings } from "./plateViewSettings";
 import {
   applyConverterDevice,
   createConverterEditorPort,
@@ -1052,9 +1054,10 @@ export function createProjectWorkspace() {
     }
   }
 
-  function configureObject(object: ObjectDocument, recipe = exportConverterRecipe(DEFAULT_STATE, useSettingsStore.getState())) {
-    const local = splitConverterSettings(recipe).object;
-    return { ...object, converterSettings: { ...local, heightmapAssetId: null, workshopSource: null } };
+  function configureObject(object: ObjectDocument, recipe?: ReturnType<typeof exportConverterRecipe>) {
+    const local = splitConverterSettings(recipe ?? exportConverterRecipe(DEFAULT_STATE, useSettingsStore.getState())).object;
+    const scoped = recipe ? local : withColorOverrides(local, {});
+    return { ...object, converterSettings: { ...scoped, heightmapAssetId: null, workshopSource: null } };
   }
 
   async function adoptCurrentEditor() {
@@ -1074,10 +1077,10 @@ export function createProjectWorkspace() {
     document: ProjectDocument,
     nextAssets: ProjectAssets,
     commit: () => void,
-    preferredObjectId?: string,
+    preferredObjectId?: string | null,
   ) {
     const owner = project.getState();
-    const target =
+    const target = preferredObjectId === null ? undefined :
       (preferredObjectId
         ? document.objects.find(object => object.id === preferredObjectId)
         : undefined) ??
@@ -1090,7 +1093,8 @@ export function createProjectWorkspace() {
     const defaults = exportConverterRecipe(DEFAULT_STATE, settingsBefore);
     const emptyRecipe = !target && shared ? {
       ...defaults,
-      base: { ...defaults.base, ...shared.base },
+      base: { ...defaults.base, ...shared.base, ...resolveColorSettings(document.plate) },
+      coating: shared.coating ?? defaults.coating,
       geometry: { ...defaults.geometry, ...shared.geometry },
       source: shared.source ? { model_enable: false, model_only: false, model_threshold: null, model_margin: null,
         ...defaults.source, ...shared.source } : undefined,
@@ -1181,12 +1185,70 @@ export function createProjectWorkspace() {
       }
       const current = project.getState();
       const target = (direction === "undo" ? current.past : current.future).at(-1);
-      if (target) await loadDocument(target, assets, () => project.getState()[direction]());
+      if (target) {
+        const { viewSettings: _currentView, ...currentPlate } = current.document.plate;
+        const { viewSettings: _targetView, ...targetPlate } = target.plate;
+        if (JSON.stringify({ ...current.document, plate: currentPlate }) ===
+            JSON.stringify({ ...target, plate: targetPlate })) {
+          project.getState()[direction]();
+          return;
+        }
+        const preferred = current.document.objects.length > 0 ? current.selectedObjectId : undefined;
+        await loadDocument(target, assets, () => project.getState()[direction](), preferred);
+      }
     });
   }
 
   const workspace = {
     project, assets, bridge, ui, modelTexture,
+    setInspectorViewSetting<K extends keyof NonNullable<PlatePlan["viewSettings"]>>(
+      key: K,
+      value: NonNullable<PlatePlan["viewSettings"]>[K],
+    ) {
+      return perform(async () => {
+        const { plate } = project.getState().document;
+        const previous = resolvePlateViewSettings(plate);
+        if (previous[key] !== value) {
+          project.getState().execute({
+            type: "set-plate",
+            plate: { ...plate, viewSettings: { ...previous, [key]: value } },
+          });
+        }
+      });
+    },
+    setInspectorColorSetting(objectId: string | null, key: ColorSettingKey, value: boolean | undefined) {
+      return perform(async () => {
+        await bridge.flush();
+        const { document } = project.getState();
+        if (objectId === null && value === undefined) return false;
+        const object = document.objects.find(item => item.id === objectId);
+        let command: ProjectCommand;
+        if (objectId === null) {
+          command = { type: "set-plate", plate: {
+            ...document.plate, colorDefaults: { ...document.plate.colorDefaults, [key]: value },
+          } };
+        } else {
+          if (!object?.converterSettings) return false;
+          const overrides = getColorOverrides(object);
+          if (value === undefined) delete overrides[key];
+          else overrides[key] = value;
+          command = { type: "edit-object", objectId, changes: {
+            converterSettings: withColorOverrides(object.converterSettings, overrides),
+          } };
+        }
+        project.getState().execute(command);
+        const next = project.getState().document;
+        const active = next.objects.find(item => item.id === bridge.activeObjectId);
+        const effective = resolveColorSettings(next.plate, active);
+        const converter = useConverterStore.getState();
+        if (converter[key] !== effective[key]) {
+          if (active && (converter.isLoading || converter.sessionId)) {
+            converter.invalidatePreviewForAutoRefresh();
+          }
+          useConverterStore.setState({ [key]: effective[key], threemfDiskPath: null, downloadUrl: null });
+        }
+      });
+    },
     startRecovery() {
       if (recoveryEnabled) return () => {};
       recoveryEnabled = true;
@@ -1224,12 +1286,15 @@ export function createProjectWorkspace() {
           return;
         }
         if (ui.getState().busy || !recoveryReady || ui.getState().recovery) return;
+        const settings = useSettingsStore.getState();
+        const captureWithoutImage = bridge.activeObjectId === null &&
+          capturePlatePresetKey(next, settings) !== capturePlatePresetKey(previous, settings);
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => {
           if (
             !disposed &&
             !ui.getState().busy &&
-            useConverterStore.getState().imageFile &&
+            (useConverterStore.getState().imageFile || captureWithoutImage) &&
             useConverterStore.getState().contentCommitStatus !== "unknown"
           ) {
             void perform(async () => { await adoptCurrentEditor(); await bridge.flush(); });
@@ -1483,7 +1548,7 @@ export function createProjectWorkspace() {
             widthMm: captured.recipe.outline.outline_width,
           };
           baseConverterSettings = {
-            ...split.object,
+            ...captureObjectColorSettings(split.object, initialState.document.plate, initialObject),
             heightmapAssetId: capturedHeightmapId,
             workshopSource: structuredClone(captured.workshopSource),
           };
@@ -1822,7 +1887,7 @@ export function createProjectWorkspace() {
             widthMm: captured.recipe.outline.outline_width,
           };
           baseConverterSettings = {
-            ...split.object,
+            ...captureObjectColorSettings(split.object, initialState.document.plate, initialObject),
             heightmapAssetId: capturedHeightmapId,
             workshopSource: structuredClone(captured.workshopSource),
           };
@@ -2356,7 +2421,7 @@ export function createProjectWorkspace() {
                     workingImage: { ...obj.workingImage, assetId: workingAssetId },
                     editorCheckpointAssetId: editorCheckpointAssetId ?? obj.editorCheckpointAssetId,
                     converterSettings: {
-                      ...split.object,
+                      ...captureObjectColorSettings(split.object, exportDoc.plate, obj),
                       heightmapAssetId: heightmapAssetId ?? obj.converterSettings?.heightmapAssetId ?? null,
                       workshopSource: obj.converterSettings?.workshopSource ?? null,
                     },

@@ -288,6 +288,7 @@ export interface BasicSettingsStudioSlots {
   input: HTMLElement | null;
   source: HTMLElement | null;
   object: HTMLElement | null;
+  plate?: HTMLElement | null;
 }
 
 /** Keep one settings owner while the desktop shell places its groups in separate columns. */
@@ -1156,6 +1157,67 @@ export default function BasicSettings({ studioSlots }: { studioSlots?: BasicSett
         ? t("basic_structure_mode_disabled_fridge_magnet")
         : null;
 
+  const physicalControls = <>
+<Slider
+              className="gap-y-1"
+              label={t("basic_thickness")}
+              tooltip={t("basic_thickness_hint")}
+              wikiPath={WIKI_DOCS.backingThickness}
+              value={spacer_thick}
+              min={THICKNESS_SLIDER_MIN_MM}
+              max={THICKNESS_SLIDER_MAX_MM}
+              step={THICKNESS_LAYER_STEP_MM}
+              unit="mm"
+              onChange={setSpacerThick}
+              normalizeTextValue={snapThicknessToLayerGrid}
+            />
+
+            <Slider
+              className="gap-y-1"
+              label={t("basic_backing_infill_density")}
+              tooltip={t("basic_backing_infill_density_hint")}
+              wikiPath={WIKI_DOCS.backingThickness}
+              value={backing_infill_density_percent}
+              min={BACKING_INFILL_DENSITY_MIN_PERCENT}
+              max={BACKING_INFILL_DENSITY_MAX_PERCENT}
+              step={BACKING_INFILL_DENSITY_STEP_PERCENT}
+              unit="%"
+              onChange={setBackingInfillDensityPercent}
+              disabled={modelSurfaceEnabled || enable_relief}
+            />
+            {backingInfillDisabledReason && (
+              <p className="-mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                {backingInfillDisabledReason}
+              </p>
+            )}
+  </>;
+  const structureControls = (
+      <Block>
+        <RadioGroup
+          label={t("basic_structure_mode")}
+          tooltip={t("basic_structure_mode_hint")}
+          wikiPath={WIKI_DOCS.structureMode}
+          value={structure_mode}
+          options={structureModeOptions}
+          columns={2}
+          onChange={(v) => setStructureMode(v as StructureMode)}
+          disabled={structureModeDisabledReason !== null}
+          disabledValues={isFiveColorExt ? [StructureMode.DOUBLE_SIDED] : []}
+        />
+        {structureModeDisabledReason && (
+          <p className="-mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+            {structureModeDisabledReason}
+          </p>
+        )}
+        {isFiveColorExt && (
+          <p className="-mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+            {t("basic_structure_mode_five_color_hint")}
+          </p>
+        )}
+      </Block>
+
+  );
+
   return (
     <div className={studioSlots ? "contents" : "flex flex-col gap-4"}>
       {renderGroup("input", <Block label={t("basic_group_input")} tutorial="image-upload">
@@ -1502,7 +1564,7 @@ export default function BasicSettings({ studioSlots }: { studioSlots?: BasicSett
       </>)}
 
       {renderGroup("object", <>
-      <Block label={t("basic_block_size_and_base_plate")} className="gap-y-4">
+      <Block label={t(studioSlots ? "inspector_object_dimensions" : "basic_block_size_and_base_plate")} className="gap-y-4">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-3">
             <div data-tutorial="output-size" className="flex flex-col gap-3">
@@ -1536,39 +1598,7 @@ export default function BasicSettings({ studioSlots }: { studioSlots?: BasicSett
                 onChange={setTargetHeightMm}
               />
             </div>
-
-            <Slider
-              className="gap-y-1"
-              label={t("basic_thickness")}
-              tooltip={t("basic_thickness_hint")}
-              wikiPath={WIKI_DOCS.backingThickness}
-              value={spacer_thick}
-              min={THICKNESS_SLIDER_MIN_MM}
-              max={THICKNESS_SLIDER_MAX_MM}
-              step={THICKNESS_LAYER_STEP_MM}
-              unit="mm"
-              onChange={setSpacerThick}
-              normalizeTextValue={snapThicknessToLayerGrid}
-            />
-
-            <Slider
-              className="gap-y-1"
-              label={t("basic_backing_infill_density")}
-              tooltip={t("basic_backing_infill_density_hint")}
-              wikiPath={WIKI_DOCS.backingThickness}
-              value={backing_infill_density_percent}
-              min={BACKING_INFILL_DENSITY_MIN_PERCENT}
-              max={BACKING_INFILL_DENSITY_MAX_PERCENT}
-              step={BACKING_INFILL_DENSITY_STEP_PERCENT}
-              unit="%"
-              onChange={setBackingInfillDensityPercent}
-              disabled={modelSurfaceEnabled || enable_relief}
-            />
-            {backingInfillDisabledReason && (
-              <p className="-mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                {backingInfillDisabledReason}
-              </p>
-            )}
+            {!studioSlots && physicalControls}
           </div>
 
           <div className="[&>div]:py-1">
@@ -1657,30 +1687,7 @@ export default function BasicSettings({ studioSlots }: { studioSlots?: BasicSett
         )}
       </Block>
 
-      <Block>
-        <RadioGroup
-          label={t("basic_structure_mode")}
-          tooltip={t("basic_structure_mode_hint")}
-          wikiPath={WIKI_DOCS.structureMode}
-          value={structure_mode}
-          options={structureModeOptions}
-          columns={2}
-          onChange={(v) => setStructureMode(v as StructureMode)}
-          disabled={structureModeDisabledReason !== null}
-          disabledValues={isFiveColorExt ? [StructureMode.DOUBLE_SIDED] : []}
-        />
-        {structureModeDisabledReason && (
-          <p className="-mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
-            {structureModeDisabledReason}
-          </p>
-        )}
-        {isFiveColorExt && (
-          <p className="-mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
-            {t("basic_structure_mode_five_color_hint")}
-          </p>
-        )}
-      </Block>
-
+      {!studioSlots && structureControls}
       <Block>
         <RadioGroup
           label={t("basic_modeling_mode")}
@@ -1694,6 +1701,10 @@ export default function BasicSettings({ studioSlots }: { studioSlots?: BasicSett
         />
       </Block>
 
+      </>)}
+      {studioSlots && renderGroup("plate", <>
+        <Block label={t("inspector_plate_geometry")}>{physicalControls}</Block>
+        {structureControls}
       </>)}
       <ImportConfirmDialog
         open={importDialogOpen}

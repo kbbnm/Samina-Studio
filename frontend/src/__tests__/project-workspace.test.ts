@@ -25,6 +25,43 @@ function svg(name = "same.svg") {
   return new File(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><path fill="red" d="M0 0H100V50H0Z"/></svg>'], name, { type: "image/svg+xml" });
 }
 
+it("keeps inherited color settings live through capture, overrides, pending placement and cold reopen", async () => {
+  const workspace = createProjectWorkspace();
+  expect(await workspace.setInspectorColorSetting(null, "enable_cleanup", false)).toBe(true);
+  expect(await workspace.importFiles([svg("a.svg"), svg("b.svg"), svg("c.svg")])).toBe(true);
+  const [a, b, c] = workspace.project.getState().document.objects;
+  await workspace.togglePlacement(c.id);
+  expect(useConverterStore.getState().enable_cleanup).toBe(false);
+  expect(await workspace.setInspectorColorSetting(a.id, "auto_dynamic_range", true)).toBe(true);
+  expect(await workspace.setInspectorColorSetting(null, "enable_cleanup", true)).toBe(true);
+  await workspace.activate(b.id);
+  expect(useConverterStore.getState().auto_dynamic_range).toBe(false);
+  expect(await workspace.setInspectorColorSetting(null, "use_lut_constrained", true)).toBe(true);
+  await workspace.togglePlacement(c.id);
+  const snapshot = await workspace.capturePlateInputs();
+  expect(snapshot?.objects.map(item => [
+    item.input.recipe.base.enable_cleanup, item.input.recipe.base.use_lut_constrained,
+    item.input.recipe.base.auto_dynamic_range,
+  ])).toEqual([[true, true, true], [true, true, false], [true, true, false]]);
+  expect(snapshot?.document.objects[0].converterSettings?.colorOverrides).toEqual({auto_dynamic_range: true});
+  expect(snapshot?.document.objects[0].converterSettings?.base).not.toHaveProperty("enable_cleanup");
+  const archive = await encodeProjectArchive(snapshot!.document, workspace.assets);
+  const reopened = createProjectWorkspace();
+  expect(await reopened.open(new File([archive], "override.samina.json"), () => true)).toBe(true);
+  expect(useConverterStore.getState().auto_dynamic_range).toBe(true);
+  expect(await reopened.setInspectorColorSetting(a.id, "auto_dynamic_range", undefined)).toBe(true);
+  expect(useConverterStore.getState().auto_dynamic_range).toBe(false);
+  expect(await reopened.undo()).toBe(true);
+  expect(useConverterStore.getState().auto_dynamic_range).toBe(true);
+  expect(await reopened.redo()).toBe(true);
+  expect(useConverterStore.getState().auto_dynamic_range).toBe(false);
+  expect(await reopened.deselect()).toBe(true);
+  expect(await reopened.setInspectorColorSetting(null, "use_lut_constrained", false)).toBe(true);
+  expect(await reopened.undo()).toBe(true);
+  expect(reopened.project.getState().selectedObjectId).toBeNull();
+  expect(useConverterStore.getState().use_lut_constrained).toBe(true);
+});
+
 const savedDeviceSettings = {
   printerModel: "bambu-a1", slicerSoftware: "OrcaSlicer", nozzleSize: "0.2",
   deviceProfileId: "OrcaSlicer:bbl:bambu-lab-a1:0.2", buildPlateId: "textured-plate",

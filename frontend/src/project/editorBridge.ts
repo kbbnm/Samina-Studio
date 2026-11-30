@@ -2,6 +2,7 @@ import type { ConverterRecipe } from "../recipe/types";
 import type { ConverterState } from "../stores/converter/types";
 import type { SettingsState } from "../stores/settingsStore";
 import type { WorkshopRecipeSource } from "../workshop/types";
+import { captureObjectColorSettings } from "./inspectorSettings";
 import {
   joinConverterSettings,
   splitConverterSettings,
@@ -171,7 +172,7 @@ export class ProjectEditorBridge<Prepared> {
       outline: { enabled: captured.recipe.outline.enable_outline, widthMm: captured.recipe.outline.outline_width },
       workingImage: { assetId: workingId, revision: object.workingImage.revision + (workingChanged ? 1 : 0) },
       editorCheckpointAssetId: checkpointId,
-      converterSettings: { ...settings.object, heightmapAssetId: heightmapId,
+      converterSettings: { ...captureObjectColorSettings(settings.object, before.document.plate, object), heightmapAssetId: heightmapId,
         workshopSource: structuredClone(captured.workshopSource) },
     };
     this.store.getState().execute({ type: "transaction", commands: [

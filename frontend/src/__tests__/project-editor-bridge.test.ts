@@ -42,6 +42,22 @@ async function setup(recipe: ConverterRecipe = exportConverterRecipe(DEFAULT_STA
 }
 
 describe("converter parameter ownership", () => {
+  it("retains old object behavior when new plate defaults differ", async () => {
+    const recipe = exportConverterRecipe(DEFAULT_STATE, DEFAULT_SETTINGS);
+    delete recipe.base.use_lut_constrained;
+    delete recipe.base.auto_dynamic_range;
+    const { store } = await setup(recipe);
+    const { document } = store.getState();
+    const plate = { ...document.plate, colorDefaults: {
+      enable_cleanup: false, use_lut_constrained: true, auto_dynamic_range: true,
+    } };
+    expect(joinConverterSettings(document.objects[0], plate).base).toMatchObject({
+      enable_cleanup: DEFAULT_STATE.enable_cleanup,
+      use_lut_constrained: false,
+      auto_dynamic_range: false,
+    });
+  });
+
   it.each(["legacy", "material"])("round-trips all exported %s fields through distinct owners", async source_version => {
     const recipe = exportConverterRecipe({ ...DEFAULT_STATE,
       source_version: source_version as "legacy" | "material", target_width_mm: 70, target_height_mm: 35,

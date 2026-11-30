@@ -90,6 +90,7 @@ export default function StudioWorkspacePage({ children }: { children: ReactNode 
   });
   const [inputContainer, setInputContainer] = useState<HTMLDivElement | null>(null);
   const [sourceContainer, setSourceContainer] = useState<HTMLDivElement | null>(null);
+  const [plateContainer, setPlateContainer] = useState<HTMLDivElement | null>(null);
   const [objectContainer, setObjectContainer] = useState<HTMLDivElement | null>(null);
   const [importOpen, setImportOpen] = useState(!imageFile && objectCount === 0);
   const view = usePlatePreviewStore((state) => state.studioViewportView);
@@ -214,7 +215,7 @@ export default function StudioWorkspacePage({ children }: { children: ReactNode 
             <img className="studio-canvas-watermark" src="/samina-workspace-watermark.webp" alt="" aria-hidden="true" draggable={false} />
           </div>
         </section>
-        <ObjectInspector onObjectContainer={setObjectContainer} />
+        <ObjectInspector onObjectContainer={setObjectContainer} onPlateContainer={setPlateContainer} />
       </div>
       <footer className="studio-statusbar">
         <span className="studio-device-label" title={bedLabel}>{bedLabel}</span>
@@ -269,7 +270,7 @@ export default function StudioWorkspacePage({ children }: { children: ReactNode 
           </span>
         )}
       </footer>
-      <BasicSettings studioSlots={{ input: inputContainer, source: sourceContainer, object: objectContainer }} />
+      <BasicSettings studioSlots={{ input: inputContainer, source: sourceContainer, object: objectContainer, plate: plateContainer }} />
       <ConverterDropIntentBanner intent={dropImportIntent} />
       {upgradeModalOpen && upgradeCandidates.length > 0 && (
         <div

@@ -132,6 +132,8 @@ describe("project whole-plate multi-object export", () => {
     ).toBe(true);
 
     expect(await workspace.togglePlacement(third.id)).toBe(true);
+    expect(await workspace.setInspectorColorSetting(null, "enable_cleanup", false)).toBe(true);
+    expect(await workspace.setInspectorColorSetting(first.id, "enable_cleanup", true)).toBe(true);
     workspace.project.getState().execute({
       type: "set-plate",
       plate: {
@@ -147,6 +149,8 @@ describe("project whole-plate multi-object export", () => {
     expect(useConverterStore.getState().downloadUrl).toBe("/api/files/plate-merged.3mf");
 
     expect(previewSpy).toHaveBeenCalledTimes(2);
+    expect(previewSpy.mock.calls.map(([, params]) => [params.target_width_mm, params.enable_cleanup]).sort())
+      .toEqual([[48, true], [72, false]]);
     expect(generatePlateSpy).toHaveBeenCalledOnce();
     const plateRequest = generatePlateSpy.mock.calls[0][0];
     expect(plateRequest.plate_width_mm).toBe(256);
@@ -163,6 +167,7 @@ describe("project whole-plate multi-object export", () => {
     });
     expect(plateRequest.objects[0].params).toMatchObject({
       target_width_mm: 48,
+      enable_cleanup: true,
       enable_outline: false,
       large_format_enabled: false,
       plate_z_boundaries_um: [0, 80, 160, 360, 560, 760],
@@ -177,6 +182,7 @@ describe("project whole-plate multi-object export", () => {
     });
     expect(plateRequest.objects[1].params).toMatchObject({
       target_width_mm: 72,
+      enable_cleanup: false,
       enable_outline: false,
       large_format_enabled: false,
       plate_z_boundaries_um: [0, 80, 160, 360, 560, 760],
@@ -185,6 +191,14 @@ describe("project whole-plate multi-object export", () => {
     expect(closeSessionSpy).toHaveBeenCalledTimes(2);
     expect(closeSessionSpy).toHaveBeenCalledWith("sess-48");
     expect(closeSessionSpy).toHaveBeenCalledWith("sess-72");
+
+    const generation = workspace.project.getState().generations[second.id];
+    expect(await workspace.setInspectorViewSetting("opacity", 0.4)).toBe(true);
+    expect(workspace.project.getState().generations[second.id]).toBe(generation);
+    expect(workspace.ui.getState().plateExportStale).toBe(false);
+    expect(await workspace.undo()).toBe(true);
+    expect(workspace.project.getState().document.plate.viewSettings).toBeUndefined();
+    expect(useConverterStore.getState().downloadUrl).toBe("/api/files/plate-merged.3mf");
 
     // Moving an object on the plate invalidates the whole-plate export artifact,
     // and undoing restores its current state.

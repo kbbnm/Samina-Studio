@@ -332,6 +332,7 @@ def run_sample(
         ec.set_transform_field(page2, "旋转", "30")
         ec.wait_for_workspace_idle(page2)
 
+        ec.select_inspector_scope(page2, "global")
         page2.get_by_test_id("inspector-tab-stack").click()
         page2.wait_for_timeout(300)
         page2.get_by_test_id("plate-z-plan-generate-btn").click()

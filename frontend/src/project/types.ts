@@ -1,5 +1,6 @@
 import type { ObjectConverterSettings, PlateConverterSettings } from "./converterSettings";
 import type { ModelTextureDocument } from "../modelTexture/document";
+import type { ColorSettings } from "./inspectorSettings";
 
 /** Persistent project data. Session IDs, requests and preview URLs live elsewhere. */
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
@@ -82,6 +83,8 @@ export interface PlatePlan {
   stackingDirection: "bottom-to-top" | "top-to-bottom";
   presets: { device: string | null; material: string | null; process: string | null };
   converterSettings?: PlateConverterSettings;
+  colorDefaults?: Partial<ColorSettings>;
+  viewSettings?: { color: string; opacity: number };
 }
 
 export interface ProjectDocument {

@@ -233,6 +233,8 @@ def _seed_dense_workbench(page: Any, fixtures_dir: Path) -> dict[str, Any]:
     assert object_count >= 20, f"Expected >= 20 seeded objects, got {object_count}"
 
     # Set backing thickness to 3.6mm (30 layers @ 0.12mm) + 5 color layers = 35 layers (>= 32)
+    inspector = page.locator(".studio-inspector")
+    ec.select_inspector_scope(page, "global")
     backing_input = page.get_by_label("底板厚度 value").first
     if backing_input.count() > 0:
         backing_input.scroll_into_view_if_needed()
@@ -241,7 +243,7 @@ def _seed_dense_workbench(page: Any, fixtures_dir: Path) -> dict[str, Any]:
         backing_input.blur()
         page.wait_for_timeout(150)
 
-    page.locator(".studio-inspector").get_by_test_id("inspector-tab-stack").click()
+    inspector.get_by_test_id("inspector-tab-stack").click()
     page.wait_for_timeout(200)
     step_select = page.get_by_test_id("plate-z-plan-backing-step")
     if step_select.count() > 0 and step_select.is_visible():
@@ -255,7 +257,8 @@ def _seed_dense_workbench(page: Any, fixtures_dir: Path) -> dict[str, Any]:
     z_status_text = page.get_by_test_id("plate-z-plan-status").inner_text()
 
     # Switch back to object tab inside the right inspector
-    page.locator(".studio-inspector").get_by_role("tab", name="核心设置").click()
+    inspector.get_by_role("tab", name="核心设置").click()
+    ec.select_inspector_scope(page, "object")
     page.wait_for_timeout(150)
 
     return {
@@ -397,6 +400,8 @@ def run_audit(
                     theme_res = _switch_theme_via_ui(page, theme)
 
                     # Verify empty-state right panel before importing objects
+                    inspector = page.locator(".studio-inspector")
+                    ec.select_inspector_scope(page, "object")
                     empty_state_visible = page.get_by_test_id("studio-inspector-empty-state").is_visible()
                     empty_root_overflow = _check_root_overflow(page)
 
@@ -426,7 +431,6 @@ def run_audit(
                         page, ".studio-inspector-content", "right_inspector_object"
                     )
 
-                    inspector = page.locator(".studio-inspector")
                     inspector.get_by_role("tab", name="颜色").click()
                     page.wait_for_timeout(150)
                     root_color = _check_root_overflow(page)
@@ -448,7 +452,16 @@ def run_audit(
                         page, ".studio-inspector-content", "right_inspector_preview"
                     )
 
+                    ec.select_inspector_scope(page, "global")
+                    inspector.get_by_test_id("inspector-tab-stack").click()
+                    page.wait_for_timeout(200)
+                    root_global_config = _check_root_overflow(page)
+                    right_global_config_scroll = _check_scroll_container_to_bottom(
+                        page, ".studio-inspector-content", "right_inspector_global_config"
+                    )
+
                     # Capture main screenshot on dense state
+                    ec.select_inspector_scope(page, "object")
                     inspector.get_by_role("tab", name="核心设置").click()
                     page.wait_for_timeout(150)
                     screenshot_path = out_dir / f"a15_{case_id}.png"
@@ -486,6 +499,7 @@ def run_audit(
                             root_color["passed"],
                             root_stack["passed"],
                             root_preview["passed"],
+                            root_global_config["passed"],
                             tabs_fit["passed"],
                             save_btn_check["passed"],
                             export_btn_check["passed"],
@@ -495,6 +509,7 @@ def run_audit(
                             right_color_scroll["passed"],
                             right_stack_scroll["passed"],
                             right_preview_scroll["passed"],
+                            right_global_config_scroll["passed"],
                             compat_modal["passed"],
                             tiling_modal["passed"],
                             errors_ok,
@@ -518,6 +533,7 @@ def run_audit(
                                 "color": root_color,
                                 "stack": root_stack,
                                 "preview": root_preview,
+                                "global_config": root_global_config,
                             },
                             "inspector_tabs_fit": tabs_fit,
                             "fixed_actions": {
@@ -531,6 +547,7 @@ def run_audit(
                                 "right_color": right_color_scroll,
                                 "right_stack": right_stack_scroll,
                                 "right_preview": right_preview_scroll,
+                                "right_global_config": right_global_config_scroll,
                             },
                             "modals": {
                                 "compat_export": compat_modal,

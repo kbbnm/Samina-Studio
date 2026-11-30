@@ -19,6 +19,7 @@ from scripts.workbench_e2e.fixtures import generate_fixtures
 
 def _open_advanced_feature_card(page: Any, feature_id: str) -> Any:
     """Switch to the right-inspector Advanced Settings tab and expand `studio-feature-card-<feature_id>`."""
+    ec.select_inspector_scope(page, "global" if feature_id == "coating" else "object")
     adv_tab = page.get_by_test_id("inspector-tab-advanced")
     adv_tab.wait_for(state="visible", timeout=10_000)
     adv_tab.click()
@@ -33,21 +34,14 @@ def _open_advanced_feature_card(page: Any, feature_id: str) -> Any:
 
 
 def _verify_advanced_settings_cards(page: Any) -> None:
-    """Confirm top-bar Creative Center is retired and all 7 feature cards live in right-inspector Advanced Settings."""
+    """Confirm Creative Center is retired and Advanced Settings cards follow their scope."""
     assert page.get_by_test_id("studio-workspace").is_visible()
     assert page.get_by_test_id("tab-creative-center").count() == 0, (
         "Top-bar tab-creative-center should be retired in favor of Advanced Settings"
     )
-    adv_tab = page.get_by_test_id("inspector-tab-advanced")
-    adv_tab.wait_for(state="visible", timeout=10_000)
-    adv_tab.click()
-    page.wait_for_timeout(150)
-    feature_list = page.get_by_test_id("studio-advanced-feature-list")
-    feature_list.wait_for(state="visible", timeout=10_000)
     for fid in ("outline", "coating", "loop", "magnet", "puzzle", "relief", "cloisonne"):
-        assert feature_list.get_by_test_id(f"studio-feature-card-{fid}").is_visible(), (
-            f"Missing feature card studio-feature-card-{fid} in Advanced Settings"
-        )
+        card = _open_advanced_feature_card(page, fid)
+        assert card.is_visible(), f"Missing feature card studio-feature-card-{fid} in Advanced Settings"
 
 
 def _read_puzzle_controls_state(page: Any) -> dict[str, Any]:
@@ -232,6 +226,7 @@ def run_sample(
         summary["steps"].append("verified_puzzle_settings_survived_cold_reopen")
 
         # 7a. Locked plate Z-plan linkage warning + multi-object plate-puzzle-warning check
+        ec.select_inspector_scope(page2, "global")
         page2.get_by_test_id("inspector-tab-stack").click()
         page2.wait_for_timeout(250)
         page2.get_by_test_id("plate-z-plan-generate-btn").click()
@@ -247,6 +242,8 @@ def run_sample(
         z_status_auto = page2.get_by_test_id("plate-z-plan-status").inner_text()
         assert "自动" in z_status_auto or "Automatic" in z_status_auto, z_status_auto
         ec.wait_for_workspace_idle(page2)
+        ec.select_inspector_scope(page2, "object")
+        page2.get_by_test_id("inspector-tab-stack").click()
         page2.get_by_test_id("plate-puzzle-warning").wait_for(state="visible", timeout=10_000)
         summary["steps"].append("verified_multi_object_plate_puzzle_warning")
 

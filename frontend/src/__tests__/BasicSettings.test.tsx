@@ -1554,6 +1554,21 @@ describe("BasicSettings", () => {
     expect(screen.queryByText("叠色层数")).not.toBeInTheDocument();
   });
 
+  it("places shared physical controls in the global slot and dimensions in the object slot", () => {
+    const objectSlot = document.createElement("div");
+    const plateSlot = document.createElement("div");
+    document.body.append(objectSlot, plateSlot);
+    const view = render(<BasicSettings studioSlots={{ input: null, source: null, object: objectSlot, plate: plateSlot }} />);
+    expect(within(plateSlot).getByRole("slider", { name: "底板厚度" })).toBeInTheDocument();
+    expect(within(objectSlot).queryByRole("slider", { name: "底板厚度" })).toBeNull();
+    expect(within(objectSlot).getByRole("slider", { name: "宽度" })).toBeInTheDocument();
+    expect(within(plateSlot).queryByRole("slider", { name: "宽度" })).toBeNull();
+    expect(within(plateSlot).getByRole("group", { name: "单面/双面打印" })).toBeInTheDocument();
+    expect(within(objectSlot).queryByRole("group", { name: "单面/双面打印" })).toBeNull();
+    view.unmount();
+    objectSlot.remove(); plateSlot.remove();
+  });
+
   it("anchors the thickness slider to the 0.08mm layer grid", () => {
     render(<BasicSettings />);
 
