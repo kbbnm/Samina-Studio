@@ -101,6 +101,7 @@
 | Codex / Topaz | 汇总 Gemini 各轮提交、2D 选色工作树快照与耗材功能，规划右栏双视图 | `SammFang/Samina-Studio`，基于 `941f97e2`。快照涉及 `frontend/src/components/colorQuickReplace/{ColorQuickReplacePanel,SimilarRecipeList,TargetColorPanel}.tsx`、`frontend/src/components/sections/{LutColorGrid,MaterialColorPicker}.tsx`、`frontend/src/studio/ImageEditorColor2DView.tsx`；规划和证据见 `plan.md` 与实施记录 | 原共享工作区完整保留，P16 待实施。 |
 
 | kbbnm Fork / Codex | P16 全局与对象设置 | `kbbnm/feat/inspector-scopes`，基线 `6595ac3`。改动覆盖项目参数、历史、快照、右栏和 3D 视图，测试覆盖 A12/A15/A17/A22。 | 已完成软件验收，证据见实施记录 |
+| kbbnm Fork / Codex | P05 批次 2b 曲线编辑 | 当前工作树 `kbbnm/feat/image-editor-levels`，基线 `b2238a4`。文件范围包括像素处理、草稿编解码、曲线 UI、中英文文案、编辑器与项目历史测试。验收覆盖 A04/A05 的曲线路径。 | 软件验收完成，文件占用已释放 |
 
 本轮仅更新协作文档，`git diff --check` 无错误；三份在建源码的更新前后 SHA-256 一致，未纳入文档提交。根 `AGENTS.md` 写入后恢复原只读属性。未重新运行业务测试，也未把此前测试记录当作本轮新增验证。根目录两份入口文档不在子仓库 Git 范围内；本轮仓库提交范围为 `AGENTS.md` 与 `plan.md`，包含保留并审查的既有阶段进度补充。
 
@@ -983,7 +984,8 @@ SVG 小细节测试不能为性能让步被删除。若成本高，优化缓存/
 - [ ] 裁剪/旋转后映射选区与颜色约束。
 - [ ] SVG 原生操作与显式位图副本边界。
 - [x] 增强批次 2a：RGB 色阶与位图草稿冷重开。色阶通过输入和输出黑白点调整当前位图，中间调沿用 Gamma。确认的草稿和局部撤销/重做保存在对象的项目档案中，绑定工作图资产。
-- [ ] 矩形和套索选区、选区内像素调整、画笔/擦除及曲线按后续子批次交付。
+- [x] 增强批次 2b：RGB 总曲线及独立 R/G/B 曲线。控制点按 0–255 输入排序并分段线性插值。色阶后应用总曲线，再应用对应单色通道曲线，随后进入原有 Gamma 和颜色处理。确认的控制点随对象和局部历史保存，预览保留 Alpha，原生 SVG 使用既有位图编辑边界。以真实像素、按对象隔离、冷重开和一次手势一步撤销验收。
+- [ ] 矩形和套索选区、选区内像素调整、画笔/擦除按后续子批次交付。
 
 退出门槛：实际像素与约束可恢复、不会串对象，A01/A02/A04/A05 的编辑路径通过。
 
