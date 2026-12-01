@@ -102,6 +102,9 @@
 
 | kbbnm Fork / Codex | P16 全局与对象设置 | `kbbnm/feat/inspector-scopes`，基线 `6595ac3`。改动覆盖项目参数、历史、快照、右栏和 3D 视图，测试覆盖 A12/A15/A17/A22。 | 已完成软件验收，证据见实施记录 |
 | kbbnm Fork / Codex | P05 批次 2b 曲线编辑 | 当前工作树 `kbbnm/feat/image-editor-levels`，基线 `b2238a4`。文件范围包括像素处理、草稿编解码、曲线 UI、中英文文案、编辑器与项目历史测试。验收覆盖 A04/A05 的曲线路径。 | 软件验收完成，文件占用已释放 |
+| kbbnm Fork / Codex | P05 批次 2c 共享矩形、套索与反选；协调 API、前端状态与验收 | `frontend/src/api/types.ts`、`frontend/src/stores/converter/{types,store}.ts`、`frontend/src/__tests__/converter-store-selection-race.test.ts`、`plan.md`、`docs/samina-refactor-progress.md` | `kbbnm/feat/image-editor-levels`，基线 `8d04b37`。已验证前端 217 项、生产构建和浏览器 21 项 |
+| kbbnm Fork / Codex API 子任务 | P05 批次 2c 共享选区命令及像素蒙版 | `api/schemas/converter.py`、`api/selection_state.py`、`api/routers/converter/replace.py`、`tests/test_editor_selection_unit.py` | 后端定向 109 项通过，已交接并释放文件 |
+| kbbnm Fork / Codex 前端子任务 | P05 批次 2c 二维预览手势与选区工具入口 | `frontend/src/components/sections/{ColorPreview2D,SelectionToolPicker}.tsx`、`frontend/src/components/ui/CanvasPreviewSurface.tsx`、`frontend/src/i18n/translations.ts`、`frontend/src/__tests__/ColorPreview2D.test.tsx`、`frontend/src/components/ui/__tests__/CanvasPreviewSurface.test.tsx` | 手势、工具栏、翻译和回归已交接并释放文件 |
 
 本轮仅更新协作文档，`git diff --check` 无错误；三份在建源码的更新前后 SHA-256 一致，未纳入文档提交。根 `AGENTS.md` 写入后恢复原只读属性。未重新运行业务测试，也未把此前测试记录当作本轮新增验证。根目录两份入口文档不在子仓库 Git 范围内；本轮仓库提交范围为 `AGENTS.md` 与 `plan.md`，包含保留并审查的既有阶段进度补充。
 
@@ -985,7 +988,17 @@ SVG 小细节测试不能为性能让步被删除。若成本高，优化缓存/
 - [ ] SVG 原生操作与显式位图副本边界。
 - [x] 增强批次 2a：RGB 色阶与位图草稿冷重开。色阶通过输入和输出黑白点调整当前位图，中间调沿用 Gamma。确认的草稿和局部撤销/重做保存在对象的项目档案中，绑定工作图资产。
 - [x] 增强批次 2b：RGB 总曲线及独立 R/G/B 曲线。控制点按 0–255 输入排序并分段线性插值。色阶后应用总曲线，再应用对应单色通道曲线，随后进入原有 Gamma 和颜色处理。确认的控制点随对象和局部历史保存，预览保留 Alpha，原生 SVG 使用既有位图编辑边界。以真实像素、按对象隔离、冷重开和一次手势一步撤销验收。
-- [ ] 矩形和套索选区、选区内像素调整、画笔/擦除按后续子批次交付。
+- [x] 增强批次 2c：在共享二维选区工具中增加矩形、套索与反选。矩形包含拖动端点像素，套索按像素中心以偶奇规则填充并包含边界。可替换、添加、减去选区，反选仅覆盖当前对象有效像素。已验证服务端版本与轮廓回执、撤销重做、对象隔离和项目冷重开。
+- [ ] 增强批次 2d：将已确认选区映射到独立图像编辑的工作图网格，定义像素中心映射并随对象、工作图版本及草稿历史冻结。预览与应用使用同一蒙版，选区外 RGBA 逐字节保持。调色后重新匹配，在恢复已有局部约束时使用新匹配基底，延续 §9.2 的约束顺序与快照契约。
+- [ ] 独立图像编辑中的简单像素画笔与擦除按后续子批次交付。
+
+#### 2026-12-01 暂停检查点
+
+- 已完成的本地提交为 P16 右栏设置与参数继承 `73e7b2b`、P05 2a RGB 色阶与草稿冷重开 `b2238a4`、P05 2b RGB 和单通道曲线 `8d04b37`。2b 的 72 项前端定向回归、生产构建和 20 项浏览器验收通过。
+- 当前分支为 `kbbnm/feat/image-editor-levels`，HEAD 为 `8d04b37`。2c 的选区 API、像素蒙版、前端命令与队列以及画布待实现测试留在工作区，暂存区为空。工作区补丁副本为 `.scratch/p05-pause-2026-12-01.patch`。
+- 暂停时后端选区定向测试 30 项通过，前端选区状态与二维画布共 101 项通过、3 项失败。三项失败对应未接入的矩形拖动轮廓、套索提交和选区工具入口。2c 的生产构建和真实浏览器验收尚未运行。
+- 恢复后已完成 2c 的二维画布手势、工具栏、翻译及上述验收。后续为 2d 的选区内像素调整。暂停时的测试结果保留于实施记录，最终结果另有记录。
+- P08 光学精度验收仍缺同一耗材在黑底及白底上的多厚度实测梯度样本。实体打印验收仍待进行。
 
 退出门槛：实际像素与约束可恢复、不会串对象，A01/A02/A04/A05 的编辑路径通过。
 
