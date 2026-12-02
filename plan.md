@@ -105,6 +105,22 @@
 | kbbnm Fork / Codex | P05 批次 2c 共享矩形、套索与反选；协调 API、前端状态与验收 | `frontend/src/api/types.ts`、`frontend/src/stores/converter/{types,store}.ts`、`frontend/src/__tests__/converter-store-selection-race.test.ts`、`plan.md`、`docs/samina-refactor-progress.md` | `kbbnm/feat/image-editor-levels`，基线 `8d04b37`。已验证前端 217 项、生产构建和浏览器 21 项 |
 | kbbnm Fork / Codex API 子任务 | P05 批次 2c 共享选区命令及像素蒙版 | `api/schemas/converter.py`、`api/selection_state.py`、`api/routers/converter/replace.py`、`tests/test_editor_selection_unit.py` | 后端定向 109 项通过，已交接并释放文件 |
 | kbbnm Fork / Codex 前端子任务 | P05 批次 2c 二维预览手势与选区工具入口 | `frontend/src/components/sections/{ColorPreview2D,SelectionToolPicker}.tsx`、`frontend/src/components/ui/CanvasPreviewSurface.tsx`、`frontend/src/i18n/translations.ts`、`frontend/src/__tests__/ColorPreview2D.test.tsx`、`frontend/src/components/ui/__tests__/CanvasPreviewSurface.test.tsx` | 手势、工具栏、翻译和回归已交接并释放文件 |
+| kbbnm Fork / Codex | P05 批次 2d 位图选区调色，首步为选区快照和像素映射 | `frontend/src/api/{converter,types}.ts`、`plan.md`、`docs/samina-refactor-progress.md` | 2026-12-01 暂停。当前 HEAD 为 `33816e6`，2d API 客户端与基础改动均在工作树，暂存区为空 |
+| kbbnm Fork / Codex API 子任务 | P05 2d 确认选区的精确只读快照 | `api/editor_project.py`、`api/routers/converter/replace.py`、`api/schemas/converter.py`、`tests/test_editor_selection_unit.py` | 已通过 105 项定向回归，改动未暂存，文件占用释放 |
+| kbbnm Fork / Codex 前端子任务 | P05 2d 工作图像素中心映射和范围内调色 | `frontend/src/studio/imageEditorProcessor.ts`、`frontend/src/__tests__/image-editor-levels.test.ts` | 已通过 39 项定向回归、类型检查和定向 ESLint，改动未暂存，文件占用释放 |
+| kbbnm Fork / Codex | P05 2d 恢复与对象事务 | `frontend/src/project/workspace.ts`、`frontend/src/__tests__/project-image-edit-transactions.test.tsx`、`frontend/src/api/{converter,types}.ts`、`plan.md`、`docs/samina-refactor-progress.md` | 2026-12-02 已暂停。HEAD 为 `33816e6`，对象事务保留两项待实现测试，暂存区为空 |
+| kbbnm Fork / Codex 后端子任务 | P05 2d 坐标边界与重匹配约束迁移 | `api/{editor_project,selection_state}.py`、`api/routers/converter/replace.py`、`api/schemas/converter.py`、`tests/{test_editor_project_unit,test_editor_selection_unit}.py` | 已保留栅格坐标元数据实现及重匹配待实现测试，已暂停并释放文件 |
+| kbbnm Fork / Codex 草稿子任务 | P05 2d 蒙版资产引用及项目草稿、历史与归档 | `frontend/src/studio/imageEditorProcessor.ts`、`frontend/src/project/{imageEditorDrafts,archive,store}.ts`、`frontend/src/__tests__/project-recovery.test.ts` | 保留草稿与归档改动，两项归档测试仍失败，已暂停并释放文件 |
+| kbbnm Fork / Codex 界面子任务 | P05 2d 位图编辑选区范围、预览与应用入口 | `frontend/src/studio/ImageEditorWorkspacePage.tsx`、`frontend/src/i18n/translations.ts`、`frontend/src/__tests__/studio-image-editor.test.tsx` | 保留界面、翻译及测试草稿，等待对象事务接入，已暂停并释放文件 |
+| kbbnm Fork / Codex | P05 2d 续接工作图蒙版及应用事务 | `frontend/src/project/{workspace,platePreview}.ts`、`frontend/src/api/{converter,types}.ts`、`frontend/src/__tests__/project-image-edit-transactions.test.tsx`、`plan.md`、`docs/samina-refactor-progress.md` | 暂停于 `33816e6` 的工作区，前端合计 95 项与生产构建通过。浏览器像素一致性仍待核查 |
+| kbbnm Fork / Codex 后端子任务 | P05 2d 新预览与已有约束的重匹配 | `api/{editor_project,selection_state}.py`、`api/routers/converter/replace.py`、`api/schemas/converter.py`、`tests/{test_editor_project_unit,test_editor_selection_unit}.py` | 新基底配方重放和选区恢复的后端回归通过，待补目标色历史，文件已释放 |
+| kbbnm Fork / Codex 草稿子任务 | P05 2d 蒙版资产及归档验证 | `frontend/src/studio/imageEditorProcessor.ts`、`frontend/src/project/{imageEditorDrafts,archive,store,document}.ts`、`frontend/src/__tests__/{project-recovery,image-editor-levels}.test.ts` | 蒙版资产归档、工作图换版及旧草稿兼容已验证，文件已释放 |
+| kbbnm Fork / Codex 界面子任务 | P05 2d 选区调色界面核对 | `frontend/src/studio/ImageEditorWorkspacePage.tsx`、`frontend/src/i18n/translations.ts`、`frontend/src/__tests__/studio-image-editor.test.tsx` | 界面 16 项定向回归通过，文件已释放 |
+| kbbnm Fork / Codex | P05 2d 浏览器验收续接及像素画布重挂 | `frontend/src/studio/ImageEditorWorkspacePage.tsx`、`frontend/src/__tests__/studio-image-editor.test.tsx`、`plan.md`、`docs/samina-refactor-progress.md` | 已修复画布重挂，界面测试 17 项通过。2d 仍需原始 RGBA 保真及有序目标色重放，工作区已暂停，暂存区为空 |
+| kbbnm Fork / Codex | P05 2d 未预乘 RGBA 的位图预览和应用 | `frontend/src/{studio/ImageEditorWorkspacePage.tsx,studio/imageEditorProcessor.ts,api/converter.ts}`、`frontend/src/__tests__/{studio-image-editor,project-image-edit-transactions}.test.tsx`、`plan.md`、`docs/samina-refactor-progress.md` | 从已推送的 `9b20004` 续接并完成本轮回归，Codex 协调暂存 |
+| kbbnm Fork / Codex 后端子任务 | P05 2d 工作图解码接口与取向 | `api/routers/converter/replace.py`、`tests/test_editor_project_unit.py` | 工作图 EXIF、透明及部分透明像素已通过定向回归，文件已释放 |
+| kbbnm Fork / Codex 前端子任务 | P05 2d 直通 RGBA 的 PNG 编码 | `frontend/src/studio/straightRgbaPng.ts`、`frontend/src/__tests__/image-editor-levels.test.ts` | PNG 的 CRC 与解压像素、跨块扫描行测试通过，文件已释放 |
+| kbbnm Fork / Codex 验收子任务 | P05 2d 原文件、预览及保存 PNG 的浏览器核对 | `.scratch/p05-straight-rgba-browser/` | Edge 验证实际 PNG、撤销重做、冷重开及重匹配，服务已关闭 |
 
 本轮仅更新协作文档，`git diff --check` 无错误；三份在建源码的更新前后 SHA-256 一致，未纳入文档提交。根 `AGENTS.md` 写入后恢复原只读属性。未重新运行业务测试，也未把此前测试记录当作本轮新增验证。根目录两份入口文档不在子仓库 Git 范围内；本轮仓库提交范围为 `AGENTS.md` 与 `plan.md`，包含保留并审查的既有阶段进度补充。
 
@@ -992,13 +1008,50 @@ SVG 小细节测试不能为性能让步被删除。若成本高，优化缓存/
 - [ ] 增强批次 2d：将已确认选区映射到独立图像编辑的工作图网格，定义像素中心映射并随对象、工作图版本及草稿历史冻结。预览与应用使用同一蒙版，选区外 RGBA 逐字节保持。调色后重新匹配，在恢复已有局部约束时使用新匹配基底，延续 §9.2 的约束顺序与快照契约。
 - [ ] 独立图像编辑中的简单像素画笔与擦除按后续子批次交付。
 
-#### 2026-12-01 暂停检查点
+#### 2026-12-01 批次 2c 暂停检查点（已恢复）
 
 - 已完成的本地提交为 P16 右栏设置与参数继承 `73e7b2b`、P05 2a RGB 色阶与草稿冷重开 `b2238a4`、P05 2b RGB 和单通道曲线 `8d04b37`。2b 的 72 项前端定向回归、生产构建和 20 项浏览器验收通过。
-- 当前分支为 `kbbnm/feat/image-editor-levels`，HEAD 为 `8d04b37`。2c 的选区 API、像素蒙版、前端命令与队列以及画布待实现测试留在工作区，暂存区为空。工作区补丁副本为 `.scratch/p05-pause-2026-12-01.patch`。
+- 当时分支为 `kbbnm/feat/image-editor-levels`，HEAD 为 `8d04b37`。2c 的选区 API、像素蒙版、前端命令与队列以及画布待实现测试留在工作区，暂存区为空。当时的补丁副本为 `.scratch/p05-pause-2026-12-01.patch`。
 - 暂停时后端选区定向测试 30 项通过，前端选区状态与二维画布共 101 项通过、3 项失败。三项失败对应未接入的矩形拖动轮廓、套索提交和选区工具入口。2c 的生产构建和真实浏览器验收尚未运行。
 - 恢复后已完成 2c 的二维画布手势、工具栏、翻译及上述验收。后续为 2d 的选区内像素调整。暂停时的测试结果保留于实施记录，最终结果另有记录。
 - P08 光学精度验收仍缺同一耗材在黑底及白底上的多厚度实测梯度样本。实体打印验收仍待进行。
+
+#### 2026-12-01 批次 2d 暂停检查点（历史记录）
+
+- 最近已验收提交为 `33816e6`，实现 P05 2c 的矩形、套索、加减与反选。后端 109 项、前端 217 项、浏览器 21 项和生产构建通过。实际验证了两个共用源图内容的对象独立持有选区，项目冷重开后精确恢复。
+- 当前分支为 `kbbnm/feat/image-editor-levels`，HEAD 为 `33816e6`。2d 已实现只读选区快照、客户端类型和请求、工作图像素中心映射与选区内调色。代码保留在工作树，暂存区为空，补丁副本为 `.scratch/p05-2d-pause-2026-12-01.patch`。
+- 2d 后端 105 项定向测试和前端 39 项定向测试通过，类型检查与像素处理文件的定向 ESLint 通过。2d UI、生产构建与真实浏览器验收尚未执行。
+- 恢复后先核对工作树、补丁与版本，再核实浏览器与后端的取向、裁剪和取样网格契约。接着把确认蒙版资产绑定到当前对象和工作图版本，接入图像编辑入口、局部历史及项目归档，验证预览与应用共用蒙版。完成新图匹配和既有局部约束重放后，验收实际 PNG、选区外 RGBA、透明孔洞、撤销重做、跨对象与冷重开，再继续像素画笔和擦除。
+- 实测黑底与白底梯度数据仍缺，P08 光学精度和实体打印验收仍待进行。
+
+#### 2026-12-02 批次 2d 中途暂停检查点（历史记录）
+
+- 最新已验收提交仍是 `33816e6`，分支为 `kbbnm/feat/image-editor-levels`。该提交完成 2c，后端 109 项、前端 217 项、浏览器 21 项及生产构建通过。
+- 2d 保留在工作树，暂存区为空。新增的在建改动包括快照坐标空间及 EXIF 取向、草稿历史的蒙版资产引用、图像编辑范围入口和回归测试。工作树补丁副本为 `.scratch/p05-2d-pause-2026-12-02.patch`。
+- 本次从工作树复测。后端 105 项通过、6 项因 `decode_editor_project_rematch` 尚未实现而失败。前端 58 项通过、6 项失败，其中 4 项等待工作区冻结/读取蒙版方法，2 项在项目归档校验报工具草稿元数据无效。当前快照没有通过集成验收，尚未运行生产构建或浏览器验收。
+- 恢复后先核对工作区与补丁。同步 API 客户端的坐标字段，实现对象事务中的冻结与读取并验证会话、工作图摘要和版本。按 EXIF 将蒙版转换到浏览器工作图坐标，修复草稿及归档校验，确保坏蒙版不会使调色作用到全图。将同一份蒙版接入实际预览和应用。
+- 接着实现新图匹配与约束重放。配方复用应用时的蒙版，新匹配使用新基底。旧等效像素快照缺少原始局部目标色蒙版和混合操作顺序，对这类记录先保护数据并明确报错，继续补齐局部目标色与配方的应用记录。最后验收实际 PNG、选区外 RGBA、透明孔洞、撤销重做、跨对象及冷重开。
+
+#### 2026-12-02 批次 2d 集成暂停检查点（历史记录）
+
+- 最近已验收提交仍为 `33816e6`，分支 `kbbnm/feat/image-editor-levels`。本轮的 2d 改动留在本地工作区，暂存区为空。可用补丁为 `.scratch/p05-2d-integration-pause-2026-12-02.patch`。
+- 已接通工作区冻结蒙版、EXIF 坐标转换、位图预览与应用、草稿和归档引用。相同工作图网格上的既有配方通过应用时的蒙版和顺序在新匹配基底上重放，并生成新检查点。保留旧版恢复入口，以及重匹配失败时的原工作图和项目历史。
+- 前端 7 文件 95 项通过，类型检查及生产构建通过。后端 8 文件 192 项通过，重匹配专项最终 18 项、错误与日志检查 21 项通过，详细证据见实施记录。浏览器确认冻结和切换选区后的范围隔离、保存、冷重开以及全尺寸预览。应用保存的 PNG 与预览画布 RGBA 比较失败，原因待查。
+- 恢复后先对照浏览器保存的 PNG、画布读数、源像素和应用回执，定位差异并复验实际像素。接着验收透明边缘、撤销重做、对象隔离和带配方的重匹配。旧目标色快照缺少应用时的精确蒙版及跨工具顺序，目前重匹配会明确拒绝，仍须补齐目标色记录与有序重放。P08 二校实测数据和实体打印仍待补齐。
+
+#### 2026-12-02 批次 2d 像素验收暂停检查点（历史记录）
+
+- 最近已验收提交仍为 `33816e6`，当前分支 `kbbnm/feat/image-editor-levels`。2d 与新增画布修复保存在工作区，暂存区为空，补丁为 `.scratch/p05-2d-pixel-pause-2026-12-02.patch`。
+- 上轮浏览器误把尚未完成事务的原 PNG 当成应用结果。本轮等待工作区空闲、工作图版本递增且资产哈希变化后取证。预览和应用 PNG 的 3,072 个 RGBA 像素一致，545 个选中的可见像素按蒙版改变，Alpha 保持。项目撤销与重做的 PNG 字节精确，真实重匹配回执提交成功。
+- 修复从「二维选色」返回像素编辑时，画布新挂载却没有重画的问题。回归用例在修复前复现默认尺寸 300×150，修复后界面测试 17 项全部通过。上一检查点的生产构建与前后端定向测试结果仍见实施记录。本轮未重新构建，真实浏览器尚未复跑画布修复后的完整链路。
+- 尚欠选区外 RGBA 的严格保真。源图中 64 个 Alpha 为零的像素含非零 RGB，画布读写后变为零。恢复后为选区调色接入保留未预乘 RGBA 的解码、处理与 PNG 编码，明确 EXIF 取向、色彩空间及高位深的工作图契约。复验受支持位图的未选像素四个通道和部分透明像素，以及冷重开、应用后二维选区和撤销重做。
+- 其后补齐目标色、区域重限色和配方的应用时蒙版与跨工具顺序，保持全局换色整组更新、清除、恢复及生成中的覆盖优先级。已有记录无法证明原始意图时，继续保留旧项目和明确的重匹配错误。P08 仍需黑白底梯度实测样本及实体打印验收。
+
+#### 2026-12-02 批次 2d 选区像素保真检查点
+
+- 冻结蒙版与当前对象、工作图摘要和版本绑定，预览与应用共用蒙版和未预乘 RGBA8 解码。选区调色用独立 PNG 编码保留透明和部分透明像素。以 EXIF 转正后的 8 位工作通道为准，嵌入 ICC 不做色彩转换，高位深等输入按现有图像解码约定转为工作通道。
+- Edge 用 64×48 PNG 验证选区外 2,511 个像素的四个通道逐字节保持，覆盖 64 个含隐藏 RGB 的全透明像素和 450 个部分透明像素。选区内 561 个像素符合独立计算，Alpha 保持。项目撤销重做、冷重开及应用后重进二维选色的重匹配通过。后端 537 项和前端 106 项定向测试、类型检查、生产构建通过。
+- 2d 继续补齐目标色、区域重限色与配方的有序重放。现有配方快照可在相同网格的新匹配基底重放。缺少应用时蒙版或跨工具顺序的旧目标色记录保留原项目，并在重匹配时明确报错。HEIF/RAW 实物文件、工作图网格变化、实体切片和打印仍待复验。
 
 退出门槛：实际像素与约束可恢复、不会串对象，A01/A02/A04/A05 的编辑路径通过。
 
